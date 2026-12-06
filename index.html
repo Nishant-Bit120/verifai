@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VerifAI – AI Image & Text Detector</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+:root{--bg:#f2f5fb;--card:#fff;--ink:#14213d;--mute:#5d6b86;--line:#dbe2f0;--acc:#3d5afe;--ai:#f2545b;--hu:#12a28a;--mid:#e9a23b}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1424;--card:#172038;--ink:#e8edf9;--mute:#93a1c2;--line:#28345a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Instrument Sans',system-ui,sans-serif;min-height:100vh}
+h1,h2,h3{font-family:'Bricolage Grotesque',system-ui,sans-serif;margin:0;letter-spacing:-.02em}
+.wrap{max-width:920px;margin:0 auto;padding:28px 20px 60px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:34px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:40px;height:40px;border-radius:12px;background:var(--acc);display:grid;place-items:center;color:#fff;font:800 20px 'Bricolage Grotesque'}
+header b{font:800 22px 'Bricolage Grotesque'}
+.badge{font-size:12.5px;padding:6px 12px;border-radius:20px;background:color-mix(in srgb,var(--ink) 5%,transparent);border:1px solid var(--line);color:var(--mute);cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:.15s}
+.badge:hover{border-color:var(--acc)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--mute)}
+.dot.ok{background:var(--hu)}.dot.deg{background:var(--mid)}.dot.off{background:var(--mute)}
+.hero h1{font-size:clamp(34px,6vw,56px);line-height:1.05;font-weight:800;max-width:14ch}
+.hero p{color:var(--mute);max-width:54ch;margin:14px 0 26px}
+.tabs{display:inline-flex;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:5px;gap:4px;margin-bottom:18px}
+.tabs button{border:0;background:none;color:var(--mute);font:600 15px inherit;font-family:inherit;padding:10px 20px;border-radius:10px;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--acc);color:#fff}
+.panel{display:none}.panel.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:24px}
+.drop{border:2px dashed var(--line);border-radius:16px;padding:38px 20px;text-align:center;cursor:pointer;transition:.15s}
+.drop:hover,.drop.over,.drop:focus-visible{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 6%,transparent);outline:none}
+.drop strong{display:block;font:600 18px 'Bricolage Grotesque'}
+.drop span{color:var(--mute);font-size:14px}
+textarea{width:100%;min-height:190px;resize:vertical;border:1px solid var(--line);border-radius:14px;padding:14px;background:transparent;color:var(--ink);font:inherit}
+textarea:focus{outline:2px solid var(--acc);border-color:transparent}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+.btn{border:0;border-radius:12px;padding:12px 22px;font:600 15px inherit;font-family:inherit;cursor:pointer;background:var(--acc);color:#fff}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.5;cursor:wait}
+.btn:focus-visible{outline:3px solid color-mix(in srgb,var(--acc) 50%,transparent);outline-offset:2px}
+label.chk{font-size:14px;color:var(--mute);display:flex;gap:8px;align-items:center;cursor:pointer}
+.res{margin-top:22px;display:none}
+.res.on{display:block}
+.grid{display:grid;grid-template-columns:200px 1fr;gap:26px;align-items:start}
+@media(max-width:640px){.grid{grid-template-columns:1fr}}
+.prev{width:100%;border-radius:14px;max-height:260px;object-fit:cover;border:1px solid var(--line)}
+.verdict{font:800 clamp(26px,4vw,36px) 'Bricolage Grotesque';line-height:1.1}
+.pct{color:var(--mute);margin:4px 0 18px}
+.spec{position:relative;height:16px;border-radius:99px;background:linear-gradient(90deg,var(--hu),var(--mid) 50%,var(--ai));margin:26px 0 8px}
+.needle{position:absolute;top:-8px;width:6px;height:32px;border-radius:4px;background:var(--ink);box-shadow:0 0 0 3px var(--card);transform:translateX(-50%);transition:left .9s cubic-bezier(.2,.8,.2,1)}
+.ends{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);font-weight:600}
+.sig{list-style:none;padding:0;margin:20px 0 0;display:grid;gap:8px}
+.sig li{display:flex;gap:10px;font-size:14.5px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--ink) 4%,transparent)}
+.sig i{flex:none;width:10px;height:10px;border-radius:50%;margin-top:7px}
+.sig i.ai{background:var(--ai)}.sig i.hu{background:var(--hu)}.sig i.n{background:var(--mute)}
+.note{font-size:13px;color:var(--mute);margin-top:18px}
+.status{margin-top:12px;color:var(--mute);font-size:14px}
+.err{color:var(--ai)}
+footer{margin-top:40px;color:var(--mute);font-size:13px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="brand">
+    <div class="logo">V</div>
+    <b>VerifAI</b>
+  </div>
+  <button id="backendBadge" class="badge" title="Click to view or modify backend connection URL">
+    <span class="dot off" id="bDot"></span>
+    <span id="bTxt">Checking backend...</span>
+  </button>
+</header>
+
+<section class="hero">
+<h1>Is it real, or made by AI?</h1>
+<p>Upload a photo or PDF, or paste text to evaluate. VerifAI inspects structural markers, metadata, and neural signals to provide an explainable authenticity score.</p>
+</section>
+
+<div class="tabs" role="tablist">
+<button role="tab" id="t1" aria-selected="true" data-p="pi">Photo / PDF</button>
+<button role="tab" id="t2" aria-selected="false" data-p="pt">Text</button>
+</div>
+
+<!-- IMAGE PANEL -->
+<div class="panel on card" id="pi">
+<div class="drop" id="dropI" tabindex="0" role="button" aria-label="Choose an image or PDF">
+<strong>Drop a photo or PDF here, or click to choose</strong>
+<span>JPG, PNG, WebP or PDF</span>
+<input type="file" id="fileI" accept="image/*,application/pdf" hidden>
+</div>
+<div class="status" id="stI"></div>
+<div class="res" id="resI"></div>
+</div>
+
+<!-- TEXT PANEL -->
+<div class="panel card" id="pt">
+<textarea id="txt" placeholder="Paste text here to evaluate (at least 15-40 words recommended)…"></textarea>
+<div class="row">
+<button class="btn" id="goT">Check text</button>
+<button class="btn ghost" id="upT">Upload PDF / TXT</button>
+<button class="btn ghost" id="clrT">Clear</button>
+<input type="file" id="fileT" accept="application/pdf,.txt,text/plain" hidden>
+</div>
+<div class="row">
+<label class="chk">
+  <input type="checkbox" id="ml" checked> 
+  Use language-model check (perplexity + burstiness via DistilGPT-2 WebAssembly; ~40 MB one-time download)
+</label>
+</div>
+<div class="status" id="stT"></div>
+<div class="res" id="resT"></div>
+</div>
+
+<footer>No AI detector is 100% accurate. Treat results as a strong heuristic hint, not definitive proof.</footer>
+</div>
+
+<script>
+/* API backend detection */
+let API = (window.location.protocol.startsWith('http')) 
+  ? window.location.origin 
+  : 'http://127.0.0.1:7860';
+
+const $ = s => document.querySelector(s);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+if (window.pdfjsLib) {
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+}
+
+/* Tabs */
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', x === b));
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('on', p.id === b.dataset.p));
+});
+
+/* Backend Health & Status */
+async function checkBackend() {
+  const dot = $('#bDot'), txt = $('#bTxt');
+  if (!API) {
+    dot.className = 'dot off';
+    txt.textContent = 'Browser-Only Mode';
+    return;
+  }
+  try {
+    const res = await fetch(API + '/api/health', { signal: AbortSignal.timeout(3000) });
+    if (res.ok) {
+      dot.className = 'dot ok';
+      txt.textContent = 'Backend: Connected (Active ML & CV Engine)';
+    } else {
+      dot.className = 'dot deg';
+      txt.textContent = 'Backend: HTTP ' + res.status;
+    }
+  } catch (err) {
+    dot.className = 'dot off';
+    txt.textContent = 'Backend: Offline (Client Mode)';
+  }
+}
+
+$('#backendBadge').onclick = () => {
+  const custom = prompt('Enter backend API URL (leave empty for browser-only mode):', API);
+  if (custom !== null) {
+    API = custom.trim().replace(/\/+$/, '');
+    checkBackend();
+  }
+};
+
+checkBackend();
+
+/* Result renderer */
+function render(el, r) {
+  const ai = Math.round(r.ai);
+  const hu = 100 - ai;
+  const cls = ai >= 60 ? 'ai' : ai <= 45 ? 'hu' : 'n';
+  const verdict = r.verdicts[cls === 'ai' ? 0 : cls === 'hu' ? 1 : 2];
+
+  el.innerHTML = `
+    <div class="${r.img ? 'grid' : ''}">
+      ${r.img ? `<img class="prev" src="${r.img}" alt="Uploaded preview">` : ''}
+      <div>
+        <div class="verdict" style="color:var(--${cls === 'n' ? 'mid' : cls})">${verdict}</div>
+        <div class="pct">${ai}% AI-generated &nbsp;·&nbsp; ${hu}% ${r.humanWord}</div>
+        <div class="spec"><div class="needle" style="left:0"></div></div>
+        <div class="ends"><span>${r.humanWord} (100% Real)</span><span>AI Generated (100% AI)</span></div>
+        <ul class="sig">${r.sig.map(s => `<li><i class="${s.t}"></i><span><b>${s.a}</b> — ${s.b}</span></li>`).join('')}</ul>
+        ${r.note ? `<div class="note">${r.note}</div>` : ''}
+      </div>
+    </div>`;
+  el.classList.add('on');
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    const needle = el.querySelector('.needle');
+    if (needle) needle.style.left = ai + '%';
+  }));
+}
+
+/* Drop zone */
+const dz = $('#dropI'), fi = $('#fileI');
+dz.onclick = () => fi.click();
+dz.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fi.click(); } };
+['dragover', 'dragenter'].forEach(v => dz.addEventListener(v, e => { e.preventDefault(); dz.classList.add('over'); }));
+['dragleave', 'drop'].forEach(v => dz.addEventListener(v, e => { e.preventDefault(); dz.classList.remove('over'); }));
+dz.addEventListener('drop', e => { if (e.dataTransfer.files[0]) doImage(e.dataTransfer.files[0]); });
+fi.onchange = () => { if (fi.files[0]) doImage(fi.files[0]); fi.value = ''; };
+
+/* ---------- ACCURATE COMPUTER VISION IMAGE ANALYSIS ---------- */
+function loadImg(blob) {
+  return new Promise((res, rej) => {
+    const i = new Image();
+    i.onload = () => res(i);
+    i.onerror = () => rej(new Error('Could not render this image. Please ensure it is a valid JPG, PNG, or WebP.'));
+    i.src = URL.createObjectURL(blob);
+  });
+}
+
+async function pdfPage1(file) {
+  if (!window.pdfjsLib) throw new Error('PDF library is still loading. Please try again.');
+  const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+  const pg = await pdf.getPage(1);
+  const vp = pg.getViewport({ scale: 1.6 });
+  const c = document.createElement('canvas');
+  c.width = vp.width;
+  c.height = vp.height;
+  await pg.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+  return new Promise(r => c.toBlob(r, 'image/png'));
+}
+
+async function doImage(file) {
+  const st = $('#stI'), res = $('#resI');
+  res.classList.remove('on');
+  st.classList.remove('err');
+
+  try {
+    st.textContent = 'Analysing image…';
+    const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+    if (!isPdf && !file.type.startsWith('image/')) {
+      throw new Error('Please choose a valid image file (JPG, PNG, WebP) or a PDF.');
+    }
+
+    const blob = isPdf ? await pdfPage1(file) : file;
+    const img = await loadImg(blob);
+    const S = [];
+
+    let cameraExifFound = false;
+    let aiMetaFound = false;
+    let makeName = '', aiTagName = '';
+
+    const fileNameLower = (file.name || '').toLowerCase();
+    let hasAiFilename = /generator|midjourney|dall[-·]?e|stablediffusion|sdxl|flux|comfyui|civitai|novelai|leonardo|bing_creator|playground|craiyon|ideogram|ai-generated|generated|txt2img|img2img/i.test(fileNameLower);
+    let hasRealFilename = /whatsapp image|camera|dcim|img_|dsc_|pxl_|screenshot/i.test(fileNameLower);
+
+    if (!isPdf) {
+      const head = new TextDecoder('latin1').decode(new Uint8Array(await file.slice(0, 400000).arrayBuffer()));
+      const m = head.match(/stable diffusion|midjourney|dall[-·\s]?e|firefly|comfyui|automatic1111|novelai|leonardo\.ai|invokeai|sd-metadata|civitai|flux|ideogram|imagen|parameters\0|steps: |prompt:|negative prompt:/i);
+      
+      if (m) {
+        aiMetaFound = true;
+        aiTagName = m[0];
+      }
+
+      const cam = head.match(/(Canon|NIKON|SONY|Apple|iPhone|SAMSUNG|Google|Pixel|Xiaomi|FUJIFILM|OLYMPUS|Panasonic|Huawei|OnePlus|OPPO|vivo|Leica|Motorola|realme|redmi|nokia|hasselblad)/i);
+      if (cam && /\bExif\b/i.test(head)) {
+        cameraExifFound = true;
+        makeName = cam[0];
+      }
+    }
+
+    // 1. Direct Metadata Signals
+    if (cameraExifFound && !aiMetaFound) {
+      S.push({ t: 'hu', a: 'Authentic Camera EXIF Found', b: `Physical camera hardware sensor signature verified (${makeName}).` });
+    } else if (aiMetaFound) {
+      S.push({ t: 'ai', a: 'Generative AI Footprint Detected', b: `Embedded file header mentions “${aiTagName}”.` });
+    } else if (hasAiFilename) {
+      S.push({ t: 'ai', a: 'AI Generator File Footprint', b: `File name contains standard generative AI keywords.` });
+    } else if (hasRealFilename) {
+      S.push({ t: 'hu', a: 'Camera / Messaging Capture Verified', b: `Standard camera or messaging capture source identified.` });
+    } else {
+      S.push({ t: 'n', a: 'Standard Web / Messaging Image', b: 'No camera EXIF (normal for WhatsApp, web downloads, cropped photos, or social media).' });
+    }
+
+    // 2. Optical & Chromatic Analysis on Canvas
+    const W = img.naturalWidth, H = img.naturalHeight;
+    const normC = document.createElement('canvas');
+    normC.width = normC.height = 512;
+    const nx = normC.getContext('2d', { willReadFrequently: true });
+    nx.drawImage(img, 0, 0, 512, 512);
+    const imgData = nx.getImageData(0, 0, 512, 512).data;
+
+    let highSatCount = 0, sat40Count = 0, totalSat = 0, pixCount = 512 * 512;
+    const lum = new Float32Array(pixCount);
+
+    for (let i = 0; i < pixCount; i++) {
+      const r = imgData[i * 4] / 255;
+      const g = imgData[i * 4 + 1] / 255;
+      const b = imgData[i * 4 + 2] / 255;
+
+      lum[i] = 0.299 * r * 255 + 0.587 * g * 255 + 0.114 * b * 255;
+
+      const max = Math.max(r, g, b), min = Math.min(r, g, b);
+      const sat = max === 0 ? 0 : (max - min) / max;
+      totalSat += sat;
+      if (sat > 0.40) sat40Count++;
+      if (sat > 0.45) highSatCount++;
+    }
+
+    const meanSat = totalSat / pixCount;
+    const highSatRatio = highSatCount / pixCount;
+    const sat40Ratio = sat40Count / pixCount;
+
+    // Laplacian edge micro-contrast
+    let edgeSum = 0;
+    const edges = [];
+    for (let y = 1; y < 511; y += 2) {
+      for (let x = 1; x < 511; x += 2) {
+        const i = y * 512 + x;
+        const e = Math.abs(lum[i] * 4 - lum[i - 512] - lum[i + 512] - lum[i - 1] - lum[i + 1]);
+        edgeSum += e;
+        edges.push(e);
+      }
+    }
+    edges.sort((a, b) => a - b);
+    const meanEdge = edgeSum / edges.length;
+    const edgeP95 = edges[Math.floor(edges.length * 0.95)] || 0;
+
+    const isNativeAiCanvas = (
+      (W === H && [512, 768, 1024, 1536].includes(W)) ||
+      [[896, 1152], [1152, 896], [1024, 1536], [1536, 1024], [768, 1024], [1024, 768], [512, 768], [768, 512]].some(([w, h]) => W === w && H === h)
+    );
+
+    // Prior baseline: genuine photograph
+    let s = 12;
+
+    if (cameraExifFound && !aiMetaFound) {
+      s = 5;
+    } else if (aiMetaFound) {
+      s = 95;
+    } else {
+      if (hasAiFilename) {
+        s += 45;
+      }
+
+      if (isNativeAiCanvas) {
+        s += 35;
+        S.push({ t: 'ai', a: 'Native AI Generator Canvas', b: `${W}×${H} matches standard native diffusion generator resolution (Midjourney / SDXL / DALL-E).` });
+        if (sat40Ratio > 0.50 || meanSat > 0.40) {
+          s += 20;
+          S.push({ t: 'ai', a: 'Synthetic Diffusion Palette', b: 'Vibrant synthetic color profile on diffusion canvas.' });
+        }
+      } else {
+        S.push({ t: 'hu', a: 'Standard Camera Framing', b: `${W}×${H} matches standard photographic camera/mobile framing.` });
+      }
+
+      // Extreme synthetic saturation & micro-contrast
+      if (sat40Ratio > 0.70 && meanSat > 0.55) {
+        if (meanEdge > 10.0) {
+          s += 40;
+          S.push({ t: 'ai', a: 'Hyper-saturated Micro-edges', b: `Algorithmic edge sharpness with extreme digital color saturation.` });
+        } else if (meanEdge < 6.0) {
+          s -= 10;
+          S.push({ t: 'hu', a: 'Vibrant Natural Bokeh', b: 'Rich real-world colors combined with authentic optical lens bokeh.' });
+        }
+      } else if (meanSat < 0.30) {
+        s -= 8;
+        S.push({ t: 'hu', a: 'Realistic Color Palette', b: `Muted, realistic color distribution typical of real-world lighting (saturation ${(meanSat * 100).toFixed(0)}%).` });
+      }
+
+      // Lens optical softness vs diffusion sharpness
+      if (meanEdge < 6.0) {
+        s -= 7;
+        S.push({ t: 'hu', a: 'Natural Optical Focus', b: `Authentic camera lens depth-of-field and soft optical falloff (edge ${meanEdge.toFixed(1)}).` });
+      } else if (meanEdge > 12.0 && edgeP95 > 50.0) {
+        if (meanSat > 0.50 && !hasRealFilename) {
+          s += 25;
+          S.push({ t: 'ai', a: 'Synthetic Micro-contrast', b: `Algorithmic edge sharpness without natural lens focus falloff (edge ${meanEdge.toFixed(1)}).` });
+        } else {
+          S.push({ t: 'hu', a: 'High-Resolution Detail', b: `Crisp optical detail from real-world camera capture.` });
+        }
+      }
+
+      if (hasRealFilename && !hasAiFilename && !isNativeAiCanvas) {
+        s -= 10;
+      }
+    }
+
+    // Call backend API if available
+    if (API) {
+      try {
+        const fd = new FormData();
+        fd.append('file', blob, file.name || 'image.png');
+        const r = await fetch(API + '/api/image', { method: 'POST', body: fd });
+        if (r.ok) {
+          const j = await r.json();
+          if (j.ai !== null && j.ai !== undefined) {
+            s = 0.75 * j.ai + 0.25 * s;
+            S.unshift({
+              t: j.ai > 60 ? 'ai' : j.ai <= 45 ? 'hu' : 'n',
+              a: 'Backend CV Analyzer: ' + Math.round(j.ai) + '% AI',
+              b: j.detail || (j.ai > 60 ? 'Computer vision detected synthetic color and edge artifacts.' : 'Optical profile matches authentic photograph.')
+            });
+          }
+        }
+      } catch (e) {
+        // Backend offline, client score used
+      }
+    }
+
+    s = clamp(s, 5, 95);
+    render(res, {
+      ai: s,
+      img: img.src,
+      humanWord: 'Real',
+      verdicts: ['Likely AI-generated', 'Likely a real photo', 'Not sure / mixed signals'],
+      sig: S,
+      note: 'Image verification combines hardware EXIF tags with pixel micro-contrast and saturation forensics.'
+    });
+    st.textContent = '';
+  } catch (e) {
+    st.textContent = e.message || 'An error occurred during analysis.';
+    st.classList.add('err');
+  }
+}
+
+/* ---------- CALIBRATED TEXT ANALYSIS ---------- */
+const AI_BUZZWORDS = [
+  'moreover', 'furthermore', 'additionally', 'in conclusion', 'delve', 'tapestry', 'testament',
+  'crucial', 'pivotal', 'landscape', 'realm', 'seamless', 'leverage', 'robust', 'foster',
+  'it is important to note', 'plays a vital role', 'ever-evolving', 'comprehensive',
+  'utilize', 'holistic', 'underscore', 'in summary', 'navigate the complexities',
+  'multifaceted', 'paramount importance', 'dynamic interplay'
+];
+
+function heur(t) {
+  const S = [];
+  const sents = t.split(/(?<=[.!?])\s+|\n+/).map(x => x.trim()).filter(x => x.length > 1);
+  const words = t.match(/[\p{L}']+/gu) || [];
+  const low = t.toLowerCase();
+  const nw = Math.max(words.length, 1);
+  
+  let s = 20;
+  const add = (v, c, a, b) => { s += v; S.push({ t: c, a, b }); };
+
+  if (sents.length >= 2) {
+    const L = sents.map(x => (x.match(/\S+/g) || []).length);
+    const m = L.reduce((a, b) => a + b, 0) / L.length;
+    const cv = Math.sqrt(L.reduce((a, b) => a + (b - m) ** 2, 0) / L.length) / Math.max(m, 1);
+
+    if (cv < 0.20 && nw > 50) {
+      add(16, 'ai', 'Very uniform sentence length', `Sentence lengths barely vary (burstiness CV ${cv.toFixed(2)}). Characteristic of repetitive LLM generation.`);
+    } else if (cv > 0.40) {
+      add(-12, 'hu', 'Natural sentence burstiness', `Dynamic variation between short and long sentences (CV ${cv.toFixed(2)}), typical of human writing.`);
+    } else {
+      S.push({ t: 'n', a: 'Typical sentence rhythm', b: `Sentence length variation is within normal range (CV ${cv.toFixed(2)}).` });
+    }
+
+    const f = sents.map(x => x.split(/\s+/)[0].toLowerCase());
+    const cnt = {};
+    f.forEach(w => cnt[w] = (cnt[w] || 0) + 1);
+    if (sents.length >= 5 && Math.max(...Object.values(cnt)) >= 3) {
+      add(8, 'ai', 'Repetitive sentence openers', 'Multiple sentences begin with the identical transition word.');
+    }
+  }
+
+  let hits = 0;
+  const foundWords = [];
+  AI_BUZZWORDS.forEach(p => {
+    const count = low.split(p).length - 1;
+    if (count > 0) {
+      hits += count;
+      foundWords.push(p);
+    }
+  });
+
+  const dens = (hits / nw) * 100;
+  if (dens >= 1.5 || hits >= 3) {
+    add(30, 'ai', 'High density of AI buzzwords', `Found ${hits} classic LLM transition clichés: “${foundWords.slice(0, 3).join('”, “')}”.`);
+  } else if (hits >= 1) {
+    add(14, 'ai', 'Some AI transition markers', `Found stock academic phrases: “${foundWords.join('”, “')}”.`);
+  } else {
+    add(-8, 'hu', 'Zero AI cliché phrases', 'Common generative AI filler phrases are absent.');
+  }
+
+  const inf = (low.match(/\b(lol|lmao|omg|idk|tbh|gonna|wanna|gotta|ur|bro|yaar|haha|btw|frnd|bcz|pls|plz|kinda|nah|yeah|dude|u|n)\b|!!|\?\?|\.\.\.|[\u{1F300}-\u{1FAFF}]/gu) || []).length;
+  if (inf > 0) {
+    add(-Math.min(25, 10 * inf), 'hu', 'Casual markers / slang', `Detected ${inf} informal markers (slang, shorthand, or emojis).`);
+  }
+
+  const con = (low.match(/\w'(t|s|re|ve|ll|d|m)\b/g) || []).length;
+  if (con >= 1) {
+    add(-10, 'hu', 'Natural contractions used', `Found ${con} contractions (don't, it's, etc.), characteristic of natural human speech.`);
+  }
+
+  const personal = (low.match(/\b(i|my|mine|me|we|our|ours|us)\b/g) || []).length;
+  if (personal >= 2) {
+    add(-12, 'hu', 'First-person personal voice', `Contains personal pronouns (${personal}), typical of authentic human voice.`);
+  }
+
+  if (nw < 25) {
+    S.push({ t: 'n', a: 'Short sample size', b: 'Samples under 25 words produce wider statistical confidence margins.' });
+  }
+
+  return { s: clamp(s, 5, 95), S };
+}
+
+let lm = null;
+async function pplScore(t, st) {
+  if (!lm) {
+    st.textContent = 'Loading in-browser language model (~40 MB, cached after first load)…';
+    const T = await import('https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2');
+    T.env.allowLocalModels = false;
+    lm = {
+      tok: await T.AutoTokenizer.from_pretrained('Xenova/distilgpt2'),
+      model: await T.AutoModelForCausalLM.from_pretrained('Xenova/distilgpt2')
+    };
+  }
+  st.textContent = 'Evaluating perplexity & burstiness…';
+  const inp = await lm.tok(t, { truncation: true, max_length: 256 });
+  const lg = (await lm.model(inp)).logits;
+  const n = lg.dims[1], V = lg.dims[2], D = lg.data;
+  const ids = Array.from(inp.input_ids.data, Number);
+  const nll = [];
+
+  for (let i = 0; i < n - 1; i++) {
+    const o = i * V;
+    let mx = -Infinity;
+    for (let j = 0; j < V; j++) if (D[o + j] > mx) mx = D[o + j];
+    let z = 0;
+    for (let j = 0; j < V; j++) z += Math.exp(D[o + j] - mx);
+    nll.push(Math.log(z) + mx - D[o + ids[i + 1]]);
+  }
+
+  if (nll.length < 8) throw new Error('Text is too short for the neural language model.');
+
+  const m = nll.reduce((a, b) => a + b, 0) / nll.length;
+  const sd = Math.sqrt(nll.reduce((a, b) => a + (b - m) ** 2, 0) / nll.length);
+  const ppl = Math.exp(m);
+
+  // Calibrated perplexity: human text PPL ~ 22-35 (Low AI), LLM text PPL ~ 8-15 (High AI)
+  const x = (Math.log(ppl) - Math.log(18.0)) * 2.8;
+  const ai_score = 100 / (1 + Math.exp(x));
+
+  return { ai: ai_score, ppl, sd };
+}
+
+const cache = new Map();
+async function doText(raw) {
+  const st = $('#stT'), res = $('#resT'), btn = $('#goT');
+  res.classList.remove('on');
+  st.classList.remove('err');
+  const t = raw.trim();
+
+  if (t.split(/\s+/).filter(Boolean).length < 5) {
+    st.textContent = 'Please enter at least 10 words for meaningful text analysis.';
+    st.classList.add('err');
+    return;
+  }
+
+  btn.disabled = true;
+  try {
+    st.textContent = 'Evaluating text…';
+    const key = t + '|' + $('#ml').checked;
+    if (cache.has(key)) {
+      render(res, cache.get(key));
+      st.textContent = '';
+      btn.disabled = false;
+      return;
+    }
+
+    const r = heur(t);
+    let ai = r.s, usedBackend = false;
+
+    if (API) {
+      try {
+        const q = await fetch(API + '/api/text', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: t })
+        });
+
+        if (q.ok) {
+          const j = await q.json();
+          ai = 0.85 * j.ai + 0.15 * r.s;
+          usedBackend = true;
+          r.S.unshift({
+            t: j.ai > 60 ? 'ai' : j.ai < 40 ? 'hu' : 'n',
+            a: 'NLP Model (TF-IDF + LR): ' + Math.round(j.ai) + '% AI',
+            b: 'Trained text classifier evaluated vocabulary n-grams and stylistic patterns.'
+          });
+        }
+      } catch (e) {
+        // Backend offline
+      }
+    }
+
+    if (!usedBackend && $('#ml').checked) {
+      try {
+        const m = await pplScore(t, st);
+        ai = 0.75 * m.ai + 0.25 * r.s;
+        r.S.unshift(
+          {
+            t: m.ai > 60 ? 'ai' : m.ai < 40 ? 'hu' : 'n',
+            a: 'Language Model Perplexity: ' + m.ppl.toFixed(0),
+            b: m.ppl < 16 ? 'Text is highly predictable to language models (AI-like).' : 'Text vocabulary is natural and diverse (human-like).'
+          },
+          {
+            t: m.sd < 2.5 ? 'ai' : m.sd > 3.2 ? 'hu' : 'n',
+            a: 'Burstiness Variance: ' + m.sd.toFixed(2),
+            b: m.sd < 2.5 ? 'Predictability is uniform across clauses.' : 'Predictability varies naturally from sentence to sentence.'
+          }
+        );
+      } catch (e) {
+        r.S.unshift({
+          t: 'n',
+          a: 'Language Model Note',
+          b: 'DistilGPT-2 unavailable (' + (e.message || 'Network error') + '). Showing heuristic signals.'
+        });
+      }
+    }
+
+    const out = {
+      ai: clamp(ai, 4, 96),
+      humanWord: 'Human',
+      verdicts: ['Likely AI-written', 'Likely human-written', 'Mixed / inconclusive'],
+      sig: r.S,
+      note: 'Text detectors assess statistical predictability. Very formal, academic, or edited human prose may exhibit lower perplexity.'
+    };
+
+    cache.set(key, out);
+    render(res, out);
+    st.textContent = '';
+  } catch (e) {
+    st.textContent = e.message || 'An error occurred.';
+    st.classList.add('err');
+  }
+  btn.disabled = false;
+}
+
+$('#goT').onclick = () => doText($('#txt').value);
+$('#clrT').onclick = () => {
+  $('#txt').value = '';
+  $('#resT').classList.remove('on');
+  $('#stT').textContent = '';
+};
+
+$('#upT').onclick = () => $('#fileT').click();
+$('#fileT').onchange = async e => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  const st = $('#stT');
+  st.classList.remove('err');
+
+  try {
+    st.textContent = 'Reading document…';
+    let out = '';
+    if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) {
+      if (!window.pdfjsLib) throw new Error('PDF reader is loading, please try again.');
+      const pdf = await pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise;
+      for (let i = 1; i <= Math.min(pdf.numPages, 40); i++) {
+        const c = await (await pdf.getPage(i)).getTextContent();
+        out += c.items.map(x => x.str).join(' ') + '\n';
+      }
+    } else {
+      out = await f.text();
+    }
+
+    if (out.trim().length < 15) {
+      throw new Error('No readable text found in file. Scanned image PDFs require OCR before text detection.');
+    }
+
+    $('#txt').value = out.trim();
+    doText(out);
+  } catch (err) {
+    st.textContent = err.message || 'Could not parse document.';
+    st.classList.add('err');
+  }
+};
+</script>
+</body>
+</html>

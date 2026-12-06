@@ -1,0 +1,10 @@
+fastapi>=0.100.0
+uvicorn>=0.20.0
+python-multipart>=0.0.6
+torch>=2.0.0
+torchvision>=0.15.0
+pillow>=9.0.0
+scikit-learn>=1.2.0
+joblib>=1.2.0
+pandas>=2.0.0
+pypdf>=3.9.0
